@@ -20,7 +20,17 @@ const RATE_MS = 10 * 60_000;
 
 export function buildApp({ db, authenticate, enqueue }: Deps) {
   const app = express();
-  app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:3000" }));
+  // FRONTEND_ORIGIN accepts a comma-separated list. Preview deployments get their own *.vercel.app host.
+  const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? "http://localhost:3000")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.use(
+    cors({
+      origin: (origin, cb) =>
+        cb(null, !origin || allowedOrigins.includes(origin) || /^https:\/\/[\w-]+\.vercel\.app$/.test(origin)),
+    }),
+  );
   app.use(express.json({ limit: "100kb" }));
   const lastScan = new Map<string, number>(); // shortcut: in-memory, resets on restart; move to DB for multi-instance
 
