@@ -7,6 +7,7 @@ import { listRepos, getFile, openFixPr, validRepo } from "./github.js";
 import { proposeEdits, editsSchema } from "./llm.js";
 import { applyEdits, evidencePath, renderDiff } from "./fixes.js";
 import { extractPolicy, isPdf } from "./policies.js";
+import { compileRule } from "./compile.js";
 
 type Deps = {
   db: SupabaseClient;
@@ -84,7 +85,9 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
     const { data: scan } = await db.from("scans").select("*").eq("id", req.params.id).eq("user_id", req.userId).maybeSingle();
     if (!scan) return void res.status(404).json({ error: "Not found" });
     const { data: findings } = await db.from("findings").select("*, fixes(id,diff,pr_url)").eq("scan_id", scan.id);
-    const meta = new Map(rules.map((r) => [r.id, r]));
+    const meta = new Map<string, { title?: string; ref?: string }>(rules.map((r) => [r.id, r]));
+    const { data: mine } = await db.from("policy_rules").select("rule_id,title,source_doc,source_page").eq("user_id", req.userId).in("rule_id", (findings ?? []).map((f) => f.rule_id));
+    for (const p of mine ?? []) if (!meta.has(p.rule_id)) meta.set(p.rule_id, { title: p.title, ref: `${p.source_doc}, page ${p.source_page}` });
     res.json({
       scan,
       findings: (findings ?? []).map((f) => ({ ...f, title: meta.get(f.rule_id)?.title, ref: meta.get(f.rule_id)?.ref })),
@@ -159,10 +162,22 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
   app.patch("/api/policies/:id", wrap(async (req, res) => {
     const status = req.body?.status;
     if (!["pending", "approved", "rejected"].includes(status)) return void res.status(400).json({ error: "Invalid status" });
-    const { data, error } = await db.from("policy_rules").update({ status }).eq("id", req.params.id).eq("user_id", req.userId).select("id").maybeSingle();
+    const where = { id: String(req.params.id), user_id: req.userId };
+    const { data: row, error: e1 } = await db.from("policy_rules").select("*").eq("id", where.id).eq("user_id", where.user_id).maybeSingle();
+    if (e1) throw e1;
+    if (!row) return void res.status(404).json({ error: "Not found" });
+    let prepared: { compiled: unknown; skip_reason: string | null } = { compiled: null, skip_reason: null };
+    if (status === "approved") {
+      try {
+        prepared = await compileRule(row);
+      } catch (e) {
+        console.error(e);
+        return void res.status(502).json({ error: "Could not prepare this rule's check right now. Try approving again." });
+      }
+    }
+    const { error } = await db.from("policy_rules").update({ status, ...prepared }).eq("id", where.id).eq("user_id", where.user_id);
     if (error) throw error;
-    if (!data) return void res.status(404).json({ error: "Not found" });
-    res.json({ id: data.id, status });
+    res.json({ id: where.id, status, ...prepared });
   }));
 
   app.use((err: Error & { ghStatus?: number }, _req: Request, res: Response, _next: NextFunction) => {

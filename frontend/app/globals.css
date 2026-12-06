@@ -5,3 +5,9 @@ body {
   color: #0f172a;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Tailwind v4 preflight resets buttons to cursor:default; restore button affordance app-wide. */
+button, [role="button"] { transition: opacity 0.15s, background-color 0.15s; }
+button:not(:disabled), [role="button"] { cursor: pointer; }
+button:not(:disabled):hover, [role="button"]:hover { opacity: 0.8; }
+button:disabled { cursor: not-allowed; }

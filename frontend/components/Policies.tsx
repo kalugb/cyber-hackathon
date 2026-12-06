@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 type Status = "pending" | "approved" | "rejected";
 type PolicyRule = {
   id: string; rule_id: string; title: string; source_doc: string; source_page: number; source_quote: string;
-  check_type: "automated" | "manual"; check_text: string; severity: string; status: Status;
+  check_type: "automated" | "manual"; check_text: string; severity: string; status: Status; compiled: unknown; skip_reason: string | null;
 };
 
 export default function Policies() {
@@ -38,8 +38,8 @@ export default function Policies() {
   }
 
   const setStatus = (id: string, status: Status) =>
-    api(`/api/policies/${id}`, { method: "PATCH", body: JSON.stringify({ status }) })
-      .then(() => setRules((rs) => rs.map((r) => (r.id === id ? { ...r, status } : r))))
+    api<{ compiled: unknown; skip_reason: string | null }>(`/api/policies/${id}`, { method: "PATCH", body: JSON.stringify({ status }) })
+      .then((r) => setRules((rs) => rs.map((x) => (x.id === id ? { ...x, status, compiled: r.compiled, skip_reason: r.skip_reason } : x))))
       .catch((e) => setError(e.message));
 
   return (
@@ -63,7 +63,7 @@ export default function Policies() {
       </form>
       <p className="text-sm text-slate-500">
         Rules are drafted by an AI from your PDF. Check each quote against your document, then approve or reject it.
-        {" "}Rules marked &quot;automated&quot; still need a scanner check to be written before a scan can test them.
+        {" "}Approved rules the scanner can test run on your next scan. The rest are listed with the reason.
       </p>
       <ul className="space-y-4">
         {rules.length === 0 && <li className="text-slate-500">No policies added yet.</li>}
@@ -76,6 +76,11 @@ export default function Policies() {
             <blockquote className="border-l-4 pl-3 text-sm text-slate-600">“{r.source_quote}” <span className="text-xs">(page {r.source_page})</span></blockquote>
             <p className="text-sm"><span className="font-medium">Check ({r.check_type}):</span> {r.check_text}</p>
             <p className="text-xs text-slate-500">{r.rule_id} · {r.source_doc}</p>
+            {r.status === "approved" && (
+              <p className={`text-sm ${r.compiled ? "text-green-700" : "text-amber-700"}`}>
+                {r.compiled ? "Used in scans." : `Not used in scans: ${r.skip_reason ?? "no check prepared"}.`}
+              </p>
+            )}
             <div className="flex gap-2">
               {r.status !== "approved" && <button onClick={() => setStatus(r.id, "approved")} className="rounded-lg border px-3 py-1 text-sm">Approve</button>}
               {r.status !== "rejected" && <button onClick={() => setStatus(r.id, "rejected")} className="rounded-lg border px-3 py-1 text-sm">Reject</button>}

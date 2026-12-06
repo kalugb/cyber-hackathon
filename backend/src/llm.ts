@@ -40,10 +40,10 @@ async function call(p: Provider, messages: Msg[], f: typeof fetch): Promise<stri
   return text;
 }
 
-type Deps = { provs?: Provider[]; fetch?: typeof fetch };
+export type Deps = { provs?: Provider[]; fetch?: typeof fetch };
 
 /** Tries each provider in order (Groq, then NVIDIA); a failure, bad JSON, or a failed `parse` moves to the next. */
-async function completeJson<T>(messages: Msg[], parse: (raw: unknown) => T, deps: Deps): Promise<T> {
+export async function completeJson<T>(messages: Msg[], parse: (raw: unknown) => T, deps: Deps): Promise<T> {
   let last: unknown = new Error("No LLM provider configured");
   for (const p of deps.provs ?? providers()) {
     try {
