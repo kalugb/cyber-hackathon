@@ -1,0 +1,3 @@
+
+# demo target is deliberately leaky, fake secrets only
+!demo-target/shop/public/.env

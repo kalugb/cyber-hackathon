@@ -11,7 +11,8 @@ Bahasa Malaysia with step-by-step fixes. For repo findings it can open a pull re
 2. Run `backend/supabase/migrations/001_init.sql` in the Supabase SQL editor.
 3. Supabase dashboard, Authentication:
    - Providers > enable **Google** (Google Cloud OAuth client, type Web; authorised redirect URI `https://<project>.supabase.co/auth/v1/callback`).
-   - Providers > enable **GitHub** (only used to link a GitHub account for private repos) and turn on **Allow manual linking**.
+   - Providers > enable **Email** (email/password login; decide whether "Confirm email" is on).
+   - Providers > enable **GitHub** (login, and the token used for private repos; callback `https://<project>.supabase.co/auth/v1/callback`) and turn on **Allow manual linking**.
    - URL Configuration: Site URL `http://localhost:3000`, redirect URL `http://localhost:3000/auth/callback`.
 4. `cd backend && npm i && npm run dev` (port 4000), `cd frontend && npm i && npm run dev` (port 3000).
 

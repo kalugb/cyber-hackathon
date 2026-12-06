@@ -1,0 +1,27 @@
+name: caas
+services:
+  queue-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: caas
+      POSTGRES_PASSWORD: caas
+      POSTGRES_DB: caas
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - queue-data:/var/lib/postgresql/data
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: worker/Dockerfile
+    depends_on: [queue-db]
+    env_file: .env
+    environment:
+      QUEUE_DATABASE_URL: postgres://caas:caas@queue-db:5432/caas
+    # Dev only: lets `docker compose run worker node dist/toolscan.js /demo` scan the demo source.
+    volumes:
+      - ./demo-target:/demo:ro
+
+volumes:
+  queue-data:

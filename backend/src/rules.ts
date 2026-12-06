@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 
+export const TOOLS = ["gitleaks", "semgrep", "trivy", "nuclei"] as const;
+export type Tool = (typeof TOOLS)[number];
 const str = z.string();
 const check = z.discriminatedUnion("type", [
   z.object({ type: z.literal("https") }),
@@ -24,6 +26,8 @@ const check = z.discriminatedUnion("type", [
     type: z.literal("dep_below"),
     deps: z.array(z.object({ name: str, below: str })),
   }),
+  // Evaluated by a scanner adapter, not by engine.ts: fails when the tool reports any of these rule ids.
+  z.object({ type: z.literal("tool"), tool: z.enum(TOOLS), ids: z.array(str).min(1) }),
 ]);
 
 export const ruleSchema = z.object({
@@ -35,6 +39,7 @@ export const ruleSchema = z.object({
   source: z.enum(["url", "repo"]),
   description: str,
   fix_hint: str,
+  fix_type: z.enum(["pr", "guide"]).optional(), // pr: agent opens a pull request; guide: owner follows steps
   check,
 });
 export type Rule = z.infer<typeof ruleSchema>;

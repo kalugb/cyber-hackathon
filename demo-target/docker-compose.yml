@@ -1,0 +1,40 @@
+# DELIBERATELY VULNERABLE demo target. Fake data only. Never deploy.
+name: caas-demo
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: shopadmin
+      POSTGRES_PASSWORD: Sup3rS3cret2024
+      POSTGRES_DB: shop
+    ports:
+      - "5432:5432" # planted: database published to 0.0.0.0
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      demo: { ipv4_address: 172.28.0.10 }
+
+  shop:
+    build: ./shop
+    depends_on: [db]
+    ports:
+      - "3100:3000"
+    networks:
+      demo: { ipv4_address: 172.28.0.20 }
+
+  # A site the demo user does NOT own: it never serves a CaaS verification token.
+  notyours:
+    image: nginx:alpine
+    volumes:
+      - ./notyours/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "3200:80"
+    networks:
+      demo: { ipv4_address: 172.28.0.30 }
+
+networks:
+  demo:
+    name: caas-demo
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

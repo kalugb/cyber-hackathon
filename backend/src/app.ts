@@ -1,17 +1,22 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { rules, runScan } from "./pipeline.js";
+import { rules } from "./pipeline.js";
+import type { ScanJob } from "./queue.js";
 import { listRepos, getFile, openFixPr, validRepo } from "./github.js";
 import { proposeEdits, editsSchema } from "./llm.js";
 import { applyEdits, evidencePath, renderDiff } from "./fixes.js";
 
-type Deps = { db: SupabaseClient; authenticate: (token: string) => Promise<string | null> };
+type Deps = {
+  db: SupabaseClient;
+  authenticate: (token: string) => Promise<string | null>;
+  enqueue: (job: ScanJob) => Promise<unknown>;
+};
 type Authed = Request & { userId: string };
 
 const RATE_MS = 10 * 60_000;
 
-export function buildApp({ db, authenticate }: Deps) {
+export function buildApp({ db, authenticate, enqueue }: Deps) {
   const app = express();
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:3000" }));
   app.use(express.json({ limit: "100kb" }));
@@ -54,12 +59,17 @@ export function buildApp({ db, authenticate }: Deps) {
       return void res.status(429).json({ error: "This domain was scanned in the last 10 minutes" });
     const { data, error } = await db
       .from("scans")
-      .insert({ user_id: req.userId, url: url ?? null, repo: repo ?? null, domain, consent_at: new Date().toISOString() })
+      .insert({ user_id: req.userId, url: url ?? null, repo: repo ?? null, domain, status: "queued", consent_at: new Date().toISOString() })
       .select("id")
       .single();
     if (error) throw error;
     if (domain) lastScan.set(domain, Date.now());
-    void runScan(db, data.id, { url, repo, ghToken: ghToken(req) });
+    try {
+      await enqueue({ scanId: data.id, url, repo });
+    } catch (e) {
+      await db.from("scans").update({ status: "failed", error: "Could not queue the scan" }).eq("id", data.id);
+      throw e;
+    }
     res.status(202).json({ id: data.id });
   }));
 

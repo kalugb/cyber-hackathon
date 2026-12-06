@@ -11,6 +11,9 @@ export type Finding = {
   severity: Rule["severity"];
   weight: number;
   evidence: string[];
+  tool?: string;
+  tool_version?: string;
+  evidence_hash?: string;
 };
 type Result = { fail: boolean; evidence?: string[] } | null; // null = not evaluable
 

@@ -4,3 +4,5 @@ dist
 .next
 docs_md
 
+# demo target is deliberately leaky, fake secrets only
+!demo-target/shop/.env

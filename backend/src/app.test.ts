@@ -9,7 +9,7 @@ import { loadRules } from "./rules.js";
 let server: Server;
 let base: string;
 beforeAll(async () => {
-  const app = buildApp({ db: {} as SupabaseClient, authenticate: async (t) => (t === "good" ? "user-1" : null) });
+  const app = buildApp({ db: {} as SupabaseClient, authenticate: async (t) => (t === "good" ? "user-1" : null), enqueue: async () => {} });
   server = app.listen(0);
   base = `http://localhost:${(server.address() as { port: number }).port}`;
 });
