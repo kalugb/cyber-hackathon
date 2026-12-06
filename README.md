@@ -31,6 +31,8 @@ The score is the weighted share of passed rules (severity factor: low 0.5, mediu
 
 This repo deploys as two Vercel projects (one repo, separate root directories). Never deploy `demo-target`.
 
+Live: frontend https://cyberhackathon.vercel.app · API https://cyberhackathon-api.vercel.app. Both projects track `main`.
+
 | Project | Root directory | Framework |
 | --- | --- | --- |
 | frontend | `frontend` | Next.js |
