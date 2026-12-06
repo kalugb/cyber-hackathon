@@ -11,6 +11,30 @@ services:
     volumes:
       - queue-data:/var/lib/postgresql/data
 
+  api:
+    build:
+      context: ./backend
+      dockerfile: worker/Dockerfile
+    command: ["node", "dist/index.js"]
+    depends_on: [queue-db]
+    env_file: .env
+    environment:
+      QUEUE_DATABASE_URL: postgres://caas:caas@queue-db:5432/caas
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        SUPABASE_URL: ${SUPABASE_URL}
+        SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    depends_on: [api]
+    ports:
+      - "3000:3000"
+
   worker:
     build:
       context: ./backend

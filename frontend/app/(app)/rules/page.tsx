@@ -1,4 +1,5 @@
 import { orgRules } from "@/lib/orgRules";
+import Policies from "@/components/Policies";
 
 export default function Rules() {
   return (
@@ -17,6 +18,7 @@ export default function Rules() {
           </li>
         ))}
       </ul>
+      <Policies />
     </main>
   );
 }

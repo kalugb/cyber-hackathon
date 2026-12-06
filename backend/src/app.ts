@@ -6,6 +6,7 @@ import type { ScanJob } from "./queue.js";
 import { listRepos, getFile, openFixPr, validRepo } from "./github.js";
 import { proposeEdits, editsSchema } from "./llm.js";
 import { applyEdits, evidencePath, renderDiff } from "./fixes.js";
+import { extractPolicy, isPdf } from "./policies.js";
 
 type Deps = {
   db: SupabaseClient;
@@ -127,6 +128,41 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
     const pr_url = await openFixPr(token, f.scans.repo, changed, `Fix: ${rule.title}`, body);
     await db.from("fixes").update({ pr_url }).eq("id", fix.id);
     res.json({ pr_url });
+  }));
+
+  app.get("/api/policies", wrap(async (req, res) => {
+    const { data, error } = await db.from("policy_rules").select("*").eq("user_id", req.userId).order("created_at", { ascending: true });
+    if (error) throw error;
+    res.json(data);
+  }));
+
+  app.post("/api/policies", express.raw({ type: "application/pdf", limit: "20mb" }), wrap(async (req, res) => {
+    const name = String(req.query.name ?? "").trim().slice(0, 100);
+    if (!name) return void res.status(400).json({ error: "Give the policy a name" });
+    if (!isPdf(req.body)) return void res.status(400).json({ error: "Upload a PDF file" });
+    let out;
+    try {
+      out = await extractPolicy(req.body, name);
+    } catch (e) {
+      console.error(e);
+      return void res.status(502).json({ error: "Could not read the policy. Check that it has selectable text and try again." });
+    }
+    if (out.accepted.length) {
+      const rows = out.accepted.map(({ check, ...r }) => ({ ...r, check_text: check, user_id: req.userId }));
+      // Existing rule ids are kept, so re-uploading never undoes an earlier approval.
+      const { error } = await db.from("policy_rules").upsert(rows, { onConflict: "user_id,rule_id", ignoreDuplicates: true });
+      if (error) throw error;
+    }
+    res.status(201).json({ added: out.accepted.length, rejected: out.rejected });
+  }));
+
+  app.patch("/api/policies/:id", wrap(async (req, res) => {
+    const status = req.body?.status;
+    if (!["pending", "approved", "rejected"].includes(status)) return void res.status(400).json({ error: "Invalid status" });
+    const { data, error } = await db.from("policy_rules").update({ status }).eq("id", req.params.id).eq("user_id", req.userId).select("id").maybeSingle();
+    if (error) throw error;
+    if (!data) return void res.status(404).json({ error: "Not found" });
+    res.json({ id: data.id, status });
   }));
 
   app.use((err: Error & { ghStatus?: number }, _req: Request, res: Response, _next: NextFunction) => {

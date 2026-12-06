@@ -41,6 +41,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       "content-type": "application/json",
       authorization: `Bearer ${data.session?.access_token ?? ""}`,
       ...(gh ? { "x-github-token": gh } : {}),
+      ...(init.headers as Record<string, string> | undefined), // e.g. content-type for a PDF upload
     },
   });
   const body = await res.json().catch(() => ({}));

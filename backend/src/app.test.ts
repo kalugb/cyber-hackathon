@@ -29,6 +29,18 @@ describe("POST /api/scans validation", () => {
   });
 });
 
+describe("policies validation", () => {
+  const up = (body: BodyInit, qs = "?name=Acme", token = "good") =>
+    fetch(`${base}/api/policies${qs}`, { method: "POST", headers: { "content-type": "application/pdf", authorization: `Bearer ${token}` }, body });
+  it("rejects unauthenticated", async () => expect((await up("%PDF-1", "?name=A", "bad")).status).toBe(401));
+  it("requires a name", async () => expect((await up("%PDF-1", "")).status).toBe(400));
+  it("rejects non-PDF bytes", async () => expect((await up("hello")).status).toBe(400));
+  it("rejects an unknown status", async () => {
+    const r = await fetch(`${base}/api/policies/x`, { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer good" }, body: JSON.stringify({ status: "nope" }) });
+    expect(r.status).toBe(400);
+  });
+});
+
 describe("fixes", () => {
   it("extracts paths from evidence", () => {
     expect(evidencePath("src/a.ts:12: el.innerHTML = x")).toBe("src/a.ts");
