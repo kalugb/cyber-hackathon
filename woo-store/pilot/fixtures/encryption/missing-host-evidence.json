@@ -1,0 +1,15 @@
+{
+  "label": "SIMULATED FIXTURE - host and storage evidence missing",
+  "expected_status": "Needs evidence",
+  "scenario": "Database and backup software do not encrypt, and nobody has supplied disk or volume encryption evidence. Mirrors what a merchant on shared hosting usually has.",
+  "evidence": {
+    "database": {
+      "software": { "state": "unencrypted", "source": "MariaDB variables", "detail": "innodb_encrypt_tables=OFF", "simulated": true },
+      "storage": { "state": "unknown", "source": "host storage", "detail": "no disk or volume encryption evidence supplied", "simulated": true }
+    },
+    "backups": {
+      "software": { "state": "unencrypted", "source": "UpdraftPlus backup files", "detail": "database backup is .gz, not .crypt", "simulated": true },
+      "storage": { "state": "unknown", "source": "backup storage", "detail": "no evidence for the backup folder's disk", "simulated": true }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Generated secrets and test-account passwords: never commit.
+.env
+node_modules
+# Raw run output (may contain unredacted paths); the committed record is PILOT-RESULTS.md.
+pilot/out/

@@ -1,0 +1,37 @@
+# CaaS WooCommerce pilot controls.
+# Same shape as backend/rules/*.yaml on the daniel branch (id, title, ref,
+# severity, weight, description, fix_hint), plus a `policy` block the pilot
+# checks against. Results are tri-state: Verified | Risk found | Needs evidence.
+# These are evidence for selected safeguards relevant to PDPA 2010 s.9; they
+# are not a legal finding of compliance or breach.
+
+- id: PDPA-S9-ACCESS-001
+  title: Only order staff can see and manage customer orders
+  ref: "PDPA 2010 s.9 Security Principle - access control to personal data"
+  severity: high
+  weight: 8
+  description: Staff accounts without an order-handling job (editors, customers) must not be able to open the staff order list, which shows customer names, addresses and phone numbers.
+  fix_hint: Give order access only to Shop Manager and Administrator roles, remove edit_shop_orders and related capabilities from other roles, and review accounts quarterly.
+  policy:
+    order_staff_roles: [administrator, shop_manager]
+
+- id: PDPA-S9-EXPORT-001
+  title: Order exports and backups are limited to authorised staff and not publicly reachable
+  ref: "PDPA 2010 s.9 Security Principle - protecting copies of personal data"
+  severity: critical
+  weight: 10
+  description: Order exports and full-site backups are bulk copies of customer data. Only named roles may create or download them, and stored copies must not be downloadable from the web.
+  fix_hint: Restrict the export tool to Shop Manager and Administrator, keep backups Administrator-only, block web access to export and backup folders, and move backups off the web server.
+  policy:
+    export_roles: [administrator, shop_manager]
+    backup_roles: [administrator]
+
+- id: PDPA-S9-CRYPTO-001
+  title: Database and backups are encrypted at rest
+  ref: "PDPA 2010 s.9 Security Principle - protecting stored personal data"
+  severity: high
+  weight: 8
+  description: Customer data in the database volume and in backup files should be encrypted at rest, either by the database or backup tool itself or by the disk or storage service underneath.
+  fix_hint: Provide evidence of disk or volume encryption (BitLocker, LUKS, encrypted cloud volumes) or enable MariaDB data-at-rest encryption and encrypted backups.
+  policy:
+    assets: [database, backups]

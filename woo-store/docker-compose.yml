@@ -1,0 +1,90 @@
+# CaaS pilot: private WordPress + WooCommerce test store.
+#
+# Private by design:
+#   - MariaDB sits only on the "backend" network, which is internal (no route
+#     to the host or the internet) and publishes no port.
+#   - The storefront is published on 127.0.0.1 only, so other machines on your
+#     network cannot reach it.
+#   - Every password comes from .env, which `npm run init` generates and git
+#     ignores.
+#
+# Start: npm run store:up   Stop: npm run store:down   (see README.md)
+
+name: caas-woo-pilot
+
+x-db-env: &db-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?Run "npm run init" to create woo-store/.env}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISALLOW_FILE_EDIT', true);
+    define('WP_HOME', getenv('WOO_URL') ?: 'http://localhost:8080');
+    define('WP_SITEURL', getenv('WOO_URL') ?: 'http://localhost:8080');
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Run "npm run init" to create woo-store/.env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run "npm run init" to create woo-store/.env}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-env
+      WOO_URL: ${WOO_URL:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:${WOO_PORT:-8080}:80"
+    volumes:
+      - wp_data:/var/www/html
+    networks:
+      - backend
+      - frontend
+
+  # One-off admin container for setup, seeding, exports and backups.
+  # It runs as www-data (uid 33) so files it writes match the web server's.
+  wpcli:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      <<: *db-env
+      WOO_URL: ${WOO_URL:-http://localhost:8080}
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+    volumes:
+      - wp_data:/var/www/html
+      - ./scripts:/scripts:ro
+    networks:
+      - backend
+      - frontend
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+
+volumes:
+  db_data:
+  wp_data:

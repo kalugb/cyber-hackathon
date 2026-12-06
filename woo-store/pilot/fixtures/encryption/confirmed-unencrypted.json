@@ -1,0 +1,15 @@
+{
+  "label": "SIMULATED FIXTURE - storage confirmed unencrypted",
+  "expected_status": "Risk found",
+  "scenario": "The host reports the data disk is fully decrypted and neither MariaDB nor the backup tool encrypts.",
+  "evidence": {
+    "database": {
+      "software": { "state": "unencrypted", "source": "MariaDB variables", "detail": "innodb_encrypt_tables=OFF", "simulated": true },
+      "storage": { "state": "unencrypted", "source": "host: manage-bde -status D:", "detail": "Protection Off, Fully Decrypted", "simulated": true }
+    },
+    "backups": {
+      "software": { "state": "unencrypted", "source": "UpdraftPlus backup files", "detail": "database backup is .gz, not .crypt", "simulated": true },
+      "storage": { "state": "unencrypted", "source": "host: manage-bde -status D:", "detail": "backups on the same decrypted disk", "simulated": true }
+    }
+  }
+}
