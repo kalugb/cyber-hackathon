@@ -1,0 +1,15 @@
+{
+  "label": "SIMULATED FIXTURE - storage encryption confirmed for database volume and backups",
+  "expected_status": "Verified",
+  "scenario": "Production-style host where the Docker data disk is LUKS-encrypted and backups go to an encrypted bucket. Not observed on the local store.",
+  "evidence": {
+    "database": {
+      "software": { "state": "unencrypted", "source": "MariaDB variables", "detail": "innodb_encrypt_tables=OFF", "simulated": true },
+      "storage": { "state": "encrypted", "source": "host: cryptsetup status /dev/mapper/data", "detail": "LUKS2, aes-xts-plain64, covers /var/lib/docker/volumes", "simulated": true }
+    },
+    "backups": {
+      "software": { "state": "unencrypted", "source": "UpdraftPlus backup files", "detail": "database backup is .gz, not .crypt", "simulated": true },
+      "storage": { "state": "encrypted", "source": "backup bucket settings", "detail": "server-side encryption enabled (AES-256) on the backup destination", "simulated": true }
+    }
+  }
+}

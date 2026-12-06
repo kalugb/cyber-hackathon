@@ -1,0 +1,27 @@
+{
+  "name": "caas-woo-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private WordPress + WooCommerce test store and the CaaS pilot checks for PDPA s.9 safeguards. Fictional data only.",
+  "type": "module",
+  "scripts": {
+    "init": "node scripts/init-env.mjs",
+    "store:up": "docker compose up -d",
+    "store:setup": "docker compose run --rm wpcli sh /scripts/setup.sh",
+    "store:down": "docker compose down",
+    "store:reset": "docker compose down -v",
+    "store:logs": "docker compose logs -f wordpress",
+    "pilot": "tsx pilot/src/run.ts",
+    "pilot:negative": "tsx pilot/src/run.ts --negative-control",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.19.2",
+    "typescript": "^5",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "yaml": "^2.6.1"
+  }
+}

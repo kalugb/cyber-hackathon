@@ -1,0 +1,15 @@
+{
+  "label": "SIMULATED FIXTURE - database encrypted, backup evidence missing",
+  "expected_status": "Needs evidence",
+  "scenario": "MariaDB data-at-rest encryption is on, but backups are plain .gz files on storage with no encryption evidence. One covered asset does not prove the other.",
+  "evidence": {
+    "database": {
+      "software": { "state": "encrypted", "source": "MariaDB variables", "detail": "file_key_management loaded, innodb_encrypt_tables=FORCE", "simulated": true },
+      "storage": { "state": "unknown", "source": "host storage", "detail": "no disk encryption evidence supplied", "simulated": true }
+    },
+    "backups": {
+      "software": { "state": "unencrypted", "source": "UpdraftPlus backup files", "detail": "database backup is .gz, not .crypt", "simulated": true },
+      "storage": { "state": "unknown", "source": "backup storage", "detail": "no evidence for the backup folder's disk", "simulated": true }
+    }
+  }
+}
