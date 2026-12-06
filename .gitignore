@@ -1,1 +1,6 @@
+.envnode_modules
+dist
+.next
+
 .env
+node_modules
