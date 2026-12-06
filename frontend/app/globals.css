@@ -1,13 +1,60 @@
 @import "tailwindcss";
 
-body {
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+/* Design tokens (semantic names only; no raw hex in components). Palette: ui-ux-pro-max "Insurance Platform". */
+@theme {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: #f4f8fb;
+  --color-surface: #ffffff;
+  --color-ink: #0c4a6e;
+  --color-body: #1e293b;
+  --color-muted: #475569;
+  --color-line: #d5e3ee;
+
+  --color-primary: #0369a1;
+  --color-primary-dark: #075985;
+  --color-primary-soft: #e0f2fe;
+
+  --color-ok: #15803d;
+  --color-ok-soft: #dcfce7;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fee2e2;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(12 74 110 / 0.06), 0 4px 16px rgb(12 74 110 / 0.04);
 }
 
-/* Tailwind v4 preflight resets buttons to cursor:default; restore button affordance app-wide. */
-button, [role="button"] { transition: opacity 0.15s, background-color 0.15s; }
-button:not(:disabled), [role="button"] { cursor: pointer; }
-button:not(:disabled):hover, [role="button"]:hover { opacity: 0.8; }
-button:disabled { cursor: not-allowed; }
+body {
+  background: var(--color-canvas);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+}
+
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+@source inline("badge-{low,medium,high,critical}");
+@utility btn { @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-primary text-white hover:bg-primary-dark; }
+@utility btn-ghost { @apply btn border border-line bg-surface text-ink hover:bg-primary-soft; }
+@utility btn-sm { @apply h-9 px-3; }
+@utility card { @apply rounded-card border border-line bg-surface p-5 shadow-card; }
+@utility input { @apply mt-1.5 block h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-normal text-body placeholder:text-slate-400 transition-colors duration-200 focus:border-primary; }
+@utility label { @apply block text-sm font-medium text-ink; }
+@utility badge { @apply inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide; }
+@utility badge-low { @apply badge bg-primary-soft text-primary-dark; }
+@utility badge-medium { @apply badge bg-warn-soft text-warn; }
+@utility badge-high { @apply badge bg-bad-soft text-bad; }
+@utility badge-critical { @apply badge bg-bad-soft text-bad; }
+@utility badge-bad { @apply badge bg-bad-soft text-bad; }
+@utility badge-ok { @apply badge bg-ok-soft text-ok; }
+@utility badge-neutral { @apply badge bg-slate-100 text-muted; }
+@utility page { @apply mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-8; }
+@utility h1 { @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl; }
+@utility h2 { @apply text-lg font-semibold text-ink; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

@@ -18,24 +18,24 @@ export default function Settings() {
   }, []);
 
   return (
-    <main className="max-w-3xl space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Settings</h1>
+    <main className="page">
+      <h1 className="h1">Settings</h1>
 
-      <section className="space-y-3 rounded-xl border bg-white p-5">
-        <h2 className="font-semibold">Account</h2>
-        <p className="text-sm text-slate-600">{user ? `${user.name ?? ""} ${user.email ?? ""}`.trim() : "Loading..."}</p>
-        <button className="text-sm text-slate-500 underline" onClick={() => supabase.auth.signOut().then(() => router.replace("/"))}>
+      <section className="card space-y-3">
+        <h2 className="h2">Account</h2>
+        <p className="text-sm text-muted">{user ? `${user.name ?? ""} ${user.email ?? ""}`.trim() : "Loading..."}</p>
+        <button className="btn-ghost btn-sm" onClick={() => supabase.auth.signOut().then(() => router.replace("/"))}>
           Sign out
         </button>
       </section>
 
-      <section className="space-y-3 rounded-xl border bg-white p-5">
-        <h2 className="font-semibold">GitHub</h2>
-        <p className="text-sm text-slate-600">
+      <section className="card space-y-3">
+        <h2 className="h2">GitHub</h2>
+        <p className="text-sm text-muted">
           {gh ? "Connected in this browser." : linked ? "Linked, but no token in this browser. Sign out and sign in with GitHub again." : "Not connected. Connect to pick your private repos."}
         </p>
         {!gh && !linked && (
-          <button onClick={() => linkGithub()} className="text-sm text-blue-700 underline">
+          <button onClick={() => linkGithub()} className="btn-primary btn-sm">
             Connect GitHub
           </button>
         )}

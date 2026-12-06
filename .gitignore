@@ -3,6 +3,7 @@ node_modules
 dist
 .next
 docs_md
+.playwright-mcp/
 
 # demo target is deliberately leaky, fake secrets only
 !demo-target/shop/.env

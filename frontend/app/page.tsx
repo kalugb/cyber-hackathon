@@ -4,9 +4,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { signInWithEmail, signInWithGithub, signInWithGoogle, signUpWithEmail } from "@/lib/api";
 
-const btn = "rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700 disabled:opacity-50";
-const oauth = "flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50";
-const input = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10";
+const btn = "btn-primary w-full";
+const oauth = "btn-ghost";
+const input = "input";
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
@@ -43,26 +43,27 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm">
+    <div className="card flex w-full max-w-md flex-col gap-5 p-6 text-left sm:p-8">
+      <h2 className="h2">{signUp ? "Create your account" : "Sign in to your account"}</h2>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="text-sm font-medium">
+        <label className="label">
           Email
           <input name="email" type="email" required autoComplete="email" className={input} />
         </label>
-        <label className="text-sm font-medium">
+        <label className="label">
           Password
           <input name="password" type="password" required minLength={6} autoComplete={signUp ? "new-password" : "current-password"} className={input} />
         </label>
-        {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
-        <button disabled={busy} className={btn}>{signUp ? "Create account" : "Sign in"}</button>
-        <button type="button" onClick={() => setSignUp(!signUp)} className="text-center text-sm text-slate-600 hover:underline">
+        {msg && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{msg}</p>}
+        <button disabled={busy} className={btn}>{busy ? "Please wait..." : signUp ? "Create account" : "Sign in"}</button>
+        <button type="button" onClick={() => setSignUp(!signUp)} className="min-h-11 cursor-pointer text-center text-sm font-medium text-primary hover:underline">
           {signUp ? "Have an account? Sign in" : "New here? Create an account"}
         </button>
       </form>
-      <div className="flex items-center gap-3 text-xs uppercase text-slate-400">
-        <span className="h-px flex-1 bg-slate-200" />
+      <div className="flex items-center gap-3 text-xs uppercase text-muted">
+        <span className="h-px flex-1 bg-line" />
         or
-        <span className="h-px flex-1 bg-slate-200" />
+        <span className="h-px flex-1 bg-line" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button onClick={() => signInWithGoogle()} className={oauth}><GoogleIcon />Google</button>
@@ -74,16 +75,31 @@ function LoginForm() {
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 className="text-4xl font-bold">Is your online shop safe for customer data?</h1>
-      <p className="text-lg text-slate-600">
-        Enter your shop address (and optionally your GitHub code). We check it against Malaysia&apos;s PDPA and the OWASP
-        security list, then explain what is wrong in plain English or Bahasa Malaysia, with steps to fix it.
-      </p>
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-      <p className="text-sm text-slate-500">Not legal advice or a compliance certificate. Only scan sites you own or are authorised to test.</p>
+    <main className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 p-6 sm:p-10 lg:grid-cols-2 lg:gap-16">
+      <section className="space-y-6">
+        <span className="badge-low">PDPA · OWASP · EN / BM</span>
+        <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">Is your online shop safe for customer data?</h1>
+        <p className="text-lg text-muted">
+          Enter your shop address (and optionally your GitHub code). We check it against Malaysia&apos;s PDPA and the OWASP
+          security list, then explain what is wrong in plain English or Bahasa Malaysia, with steps to fix it.
+        </p>
+        <ul className="space-y-3 text-sm text-body">
+          {["Scores your site out of 100, by area", "Explains each problem and who should fix it", "Drafts code fixes you can open as a pull request"].map((t) => (
+            <li key={t} className="flex items-center gap-3">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+              </span>
+              {t}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted">Not legal advice or a compliance certificate. Only scan sites you own or are authorised to test.</p>
+      </section>
+      <div className="flex justify-center lg:justify-end">
+        <Suspense>
+          <LoginForm />
+        </Suspense>
+      </div>
     </main>
   );
 }

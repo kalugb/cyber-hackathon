@@ -43,32 +43,33 @@ export default function Dashboard() {
   }
 
   return (
-    <main className="max-w-3xl space-y-8 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">New scan</h1>
+    <main className="page">
+      <header>
+        <h1 className="h1">New scan</h1>
+        <p className="mt-1 text-sm text-muted">Check a shop website, a GitHub repo, or both.</p>
       </header>
 
-      <form onSubmit={start} className="space-y-4 rounded-xl border bg-white p-5">
-        <label className="block">
-          <span className="text-sm font-medium">Shop address</span>
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://myshop.com.my" className="mt-1 w-full rounded-lg border p-2" />
+      <form onSubmit={start} className="card space-y-5 sm:p-8">
+        <label className="label">
+          Shop address
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://myshop.com.my" className="input" />
         </label>
-        <label className="block">
-          <span className="text-sm font-medium">GitHub repo (optional)</span>
-          <input value={repo} onChange={(e) => setRepo(e.target.value)} list="repos" placeholder="owner/name (public or your own private repo)" className="mt-1 w-full rounded-lg border p-2" />
+        <label className="label">
+          GitHub repo <span className="font-normal text-muted">(optional)</span>
+          <input value={repo} onChange={(e) => setRepo(e.target.value)} list="repos" placeholder="owner/name (public or your own private repo)" className="input" />
           <datalist id="repos">{repos.map((r) => <option key={r.full_name} value={r.full_name}>{r.private ? "private" : "public"}</option>)}</datalist>
         </label>
         {!ghReady && (
-          <Link href="/settings" className="text-sm text-blue-700 underline">
+          <Link href="/settings" className="inline-block text-sm font-medium text-primary hover:underline">
             Connect GitHub to pick your private repos
           </Link>
         )}
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+        <label className="flex items-start gap-3 rounded-lg bg-primary-soft p-4 text-sm text-ink">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
           I own this site, or I am authorised to test it. I understand the scan makes a few extra requests to common file paths.
         </label>
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        <button disabled={busy || !consent || (!url.trim() && !repo.trim())} className="rounded-lg bg-slate-900 px-5 py-2 font-medium text-white disabled:opacity-40">
+        {error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
+        <button disabled={busy || !consent || (!url.trim() && !repo.trim())} className="btn-primary w-full sm:w-auto">
           {busy ? "Starting..." : "Scan"}
         </button>
       </form>

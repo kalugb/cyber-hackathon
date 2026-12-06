@@ -14,16 +14,19 @@ export default function History() {
   }, []);
 
   return (
-    <main className="max-w-3xl space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Scan history</h1>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <ul className="divide-y rounded-xl border bg-white">
-        {scans.length === 0 && <li className="p-4 text-slate-500">No scans yet.</li>}
+    <main className="page">
+      <h1 className="h1">Scan history</h1>
+      {error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
+      <ul className="card divide-y divide-line overflow-hidden p-0">
+        {scans.length === 0 && <li className="p-6 text-center text-muted">No scans yet. <Link href="/dashboard" className="font-medium text-primary hover:underline">Start your first scan</Link>.</li>}
         {scans.map((s) => (
           <li key={s.id}>
-            <Link href={`/scans/${s.id}`} className="flex items-center justify-between p-4 hover:bg-slate-50">
-              <span className="truncate">{s.url ?? s.repo}</span>
-              <span className="text-sm text-slate-500">{s.status === "done" ? `Score ${s.score}` : s.status} · {new Date(s.created_at).toLocaleString()}</span>
+            <Link href={`/scans/${s.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-2 p-4 transition-colors duration-200 hover:bg-primary-soft">
+              <span className="min-w-0 truncate font-medium text-ink">{s.url ?? s.repo}</span>
+              <span className="flex items-center gap-3 text-sm text-muted">
+                <span className={s.status === "done" ? "badge-ok" : s.status === "failed" ? "badge-bad" : "badge-neutral"}>{s.status === "done" ? `Score ${s.score}` : s.status}</span>
+                {new Date(s.created_at).toLocaleString()}
+              </span>
             </Link>
           </li>
         ))}

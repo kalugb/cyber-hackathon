@@ -44,46 +44,48 @@ export default function Policies() {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Your policies</h2>
-      <form onSubmit={add} className="space-y-3 rounded-xl border bg-white p-5">
-        <label className="block text-sm font-medium">
+      <h2 className="h2">Your policies</h2>
+      <form onSubmit={add} className="card space-y-4">
+        <label className="label">
           Policy name
-          <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Privacy Policy 2026"
-            className="mt-1 block w-full rounded-lg border px-3 py-2 font-normal" />
+          <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Privacy Policy 2026" className="input" />
         </label>
-        <label className="block text-sm font-medium">
+        <label className="label">
           PDF file
-          <input required type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block text-sm font-normal" />
+          <input required type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1.5 block w-full cursor-pointer text-sm font-normal text-muted file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary-soft file:px-4 file:font-semibold file:text-primary-dark hover:file:bg-sky-100" />
         </label>
-        <button disabled={busy || !file || !name.trim()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">
+        <button disabled={busy || !file || !name.trim()} className="btn-primary">
           {busy ? "Reading policy, this can take a few minutes…" : "Add policy"}
         </button>
-        {msg && <p role="status" className="text-sm text-green-700">{msg}</p>}
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {msg && <p role="status" className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok">{msg}</p>}
+        {error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
       </form>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-muted">
         Rules are drafted by an AI from your PDF. Check each quote against your document, then approve or reject it.
         {" "}Approved rules the scanner can test run on your next scan. The rest are listed with the reason.
       </p>
       <ul className="space-y-4">
-        {rules.length === 0 && <li className="text-slate-500">No policies added yet.</li>}
+        {rules.length === 0 && <li className="text-muted">No policies added yet.</li>}
         {rules.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-xl border bg-white p-5">
+          <li key={r.id} className="card space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-semibold">{r.title}</h3>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{r.severity} · {r.status}</span>
+              <h3 className="font-semibold text-ink">{r.title}</h3>
+              <span className="flex shrink-0 gap-2">
+                <span className="badge-neutral">{r.severity}</span>
+                <span className={r.status === "approved" ? "badge-ok" : r.status === "rejected" ? "badge-bad" : "badge-medium"}>{r.status}</span>
+              </span>
             </div>
-            <blockquote className="border-l-4 pl-3 text-sm text-slate-600">“{r.source_quote}” <span className="text-xs">(page {r.source_page})</span></blockquote>
-            <p className="text-sm"><span className="font-medium">Check ({r.check_type}):</span> {r.check_text}</p>
-            <p className="text-xs text-slate-500">{r.rule_id} · {r.source_doc}</p>
+            <blockquote className="border-l-4 border-primary-soft pl-3 text-sm text-muted">“{r.source_quote}” <span className="text-xs">(page {r.source_page})</span></blockquote>
+            <p className="text-sm"><span className="font-medium text-ink">Check ({r.check_type}):</span> {r.check_text}</p>
+            <p className="font-mono text-xs text-muted">{r.rule_id} · {r.source_doc}</p>
             {r.status === "approved" && (
-              <p className={`text-sm ${r.compiled ? "text-green-700" : "text-amber-700"}`}>
+              <p className={`text-sm ${r.compiled ? "text-ok" : "text-warn"}`}>
                 {r.compiled ? "Used in scans." : `Not used in scans: ${r.skip_reason ?? "no check prepared"}.`}
               </p>
             )}
             <div className="flex gap-2">
-              {r.status !== "approved" && <button onClick={() => setStatus(r.id, "approved")} className="rounded-lg border px-3 py-1 text-sm">Approve</button>}
-              {r.status !== "rejected" && <button onClick={() => setStatus(r.id, "rejected")} className="rounded-lg border px-3 py-1 text-sm">Reject</button>}
+              {r.status !== "approved" && <button onClick={() => setStatus(r.id, "approved")} className="btn-primary btn-sm">Approve</button>}
+              {r.status !== "rejected" && <button onClick={() => setStatus(r.id, "rejected")} className="btn-ghost btn-sm">Reject</button>}
             </div>
           </li>
         ))}
