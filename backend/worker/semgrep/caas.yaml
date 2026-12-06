@@ -1,0 +1,47 @@
+rules:
+  # shortcut: matches the literal form fields/body keys "password" and "ic_number"; renamed variables are missed, upgrade to taint mode if needed.
+  - id: plaintext-password
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Password is saved to the database without hashing it first.
+    pattern-either:
+      - pattern: $DB.query($SQL, [..., $F.get("password"), ...])
+      - pattern: $DB.query($SQL, [..., $REQ.body.password, ...])
+
+  - id: plaintext-ic
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: IC number is saved to the database without encrypting it first.
+    pattern-either:
+      - pattern: $DB.query($SQL, [..., $F.get("ic_number"), ...])
+      - pattern: $DB.query($SQL, [..., $REQ.body.ic_number, ...])
+
+  # shortcut: only GET/PUT/PATCH/DELETE route handlers that query the DB; only getSession/auth/getServerSession/getUser count as an ownership check.
+  - id: idor-route-no-auth
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Route reads a record by the id in the URL and never checks who is asking, so any caller can read anyone's data.
+    patterns:
+      - pattern: $DB.query(...)
+      - pattern-inside: |
+          async function $M($REQ, ...) { ... }
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(GET|PUT|PATCH|DELETE)$
+      - pattern-not-inside: |
+          async function $M($REQ, ...) { <... getSession(...) ...> }
+      - pattern-not-inside: |
+          async function $M($REQ, ...) { <... auth(...) ...> }
+      - pattern-not-inside: |
+          async function $M($REQ, ...) { <... getServerSession(...) ...> }
+      - pattern-not-inside: |
+          async function $M($REQ, ...) { <... getUser(...) ...> }
+
+  # shortcut: regex on compose port lines; IPv6 binds and long-syntax `published:` ports are missed.
+  - id: db-port-public
+    languages: [regex]
+    severity: ERROR
+    message: A database port is published on every network interface, so anyone online can try to connect.
+    paths:
+      include: ["*compose*.yml", "*compose*.yaml"]
+    pattern-regex: (?m)^\s*-\s*["']?(0\.0\.0\.0:)?(5432|3306|27017|6379):\d+

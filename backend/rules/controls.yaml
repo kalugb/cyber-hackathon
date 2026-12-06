@@ -1,0 +1,70 @@
+# Controls evaluated by scanner tools. Each maps tool rule ids to a control, severity and legal reference.
+# Tool hits that no control claims are dropped.
+- id: TOOL-SEC-001
+  title: Secret or API key found in the code or git history
+  ref: "OWASP A02:2025 Security Misconfiguration; PDPA 2010 s.9 Security Principle"
+  severity: critical
+  weight: 10
+  source: repo
+  description: A live key or token is stored in the repository, so anyone who can read the repo can use it.
+  fix_hint: Remove the secret from the code, rotate it, and load it from a server-only environment variable.
+  fix_type: pr
+  check:
+    type: tool
+    tool: gitleaks
+    ids: [stripe-access-token, aws-access-token, generic-api-key, private-key, github-pat, gcp-api-key]
+
+- id: TOOL-SEC-002
+  title: Database password hard-coded in the code
+  ref: "OWASP A02:2025 Security Misconfiguration; PDPA 2010 s.9 Security Principle"
+  severity: critical
+  weight: 10
+  source: repo
+  description: The database connection URL, including its password, is written in the source code.
+  fix_hint: Move the connection URL into a server-only environment variable and change the database password.
+  fix_type: pr
+  check: { type: tool, tool: gitleaks, ids: [db-url-with-password] }
+
+- id: TOOL-PWD-001
+  title: Customer passwords are saved in plain text
+  ref: "OWASP A04:2025 Cryptographic Failures; PDPA 2010 s.9 Security Principle"
+  severity: critical
+  weight: 10
+  source: repo
+  description: The code stores passwords exactly as typed, so anyone who reads the database can log in as any customer.
+  fix_hint: Hash passwords with argon2 or bcrypt before saving, and check logins against the hash.
+  fix_type: pr
+  check: { type: tool, tool: semgrep, ids: [plaintext-password] }
+
+- id: TOOL-PII-001
+  title: IC numbers are saved without encryption
+  ref: "PDPA 2010 s.9 Security Principle"
+  severity: high
+  weight: 8
+  source: repo
+  description: The code stores customer IC numbers as readable text, so a database leak exposes them directly.
+  fix_hint: Encrypt IC numbers with a server-held key before saving, and decrypt only where truly needed.
+  fix_type: pr
+  check: { type: tool, tool: semgrep, ids: [plaintext-ic] }
+
+- id: TOOL-IDOR-001
+  title: Records can be read without an ownership check
+  ref: "OWASP A01:2025 Broken Access Control; PDPA 2010 s.9 Security Principle"
+  severity: high
+  weight: 8
+  source: repo
+  description: An endpoint returns data for any id in the URL without checking that the caller owns it.
+  fix_hint: Require a signed-in user and only return records that belong to that user.
+  fix_type: pr
+  check: { type: tool, tool: semgrep, ids: [idor-route-no-auth] }
+
+- id: TOOL-DBPORT-001
+  title: Database port is published to the internet in docker-compose
+  ref: "OWASP A02:2025 Security Misconfiguration; PDPA 2010 s.9 Security Principle"
+  severity: critical
+  weight: 10
+  source: repo
+  description: The compose file publishes a database port on every network interface, so anyone online can try to connect.
+  fix_hint: Change the port mapping to 127.0.0.1:5432:5432 or remove it, and block the port in the server firewall.
+  fix_type: guide
+  check: { type: tool, tool: semgrep, ids: [db-port-public] }

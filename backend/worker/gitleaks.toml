@@ -1,0 +1,10 @@
+title = "CaaS gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "db-url-with-password"
+description = "Database URL with embedded password"
+regex = '''(?i)(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s:/@'"]+:[^\s@'"]{4,}@[^\s'"]+'''
+keywords = ["postgres", "mysql", "mongodb", "redis"]

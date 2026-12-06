@@ -1,0 +1,128 @@
+# OWASP Top 10:2025 rules. weight 1-10; severity factor applied by the scorer.
+- id: OWASP-TLS-001
+  title: Site is not served over HTTPS
+  ref: "OWASP A04:2025 Cryptographic Failures"
+  severity: high
+  weight: 8
+  source: url
+  description: The shop loads over plain HTTP, so logins and customer details can be read in transit.
+  fix_hint: Install a TLS certificate (free via Let's Encrypt or your host) and redirect all HTTP traffic to HTTPS.
+  check: { type: https }
+
+- id: OWASP-HDR-001
+  title: Missing Strict-Transport-Security header
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: medium
+  weight: 4
+  source: url
+  description: Browsers are not told to always use HTTPS for this site.
+  fix_hint: Add the response header Strict-Transport-Security max-age=31536000; includeSubDomains.
+  check: { type: header_missing, header: strict-transport-security }
+
+- id: OWASP-HDR-002
+  title: Missing Content-Security-Policy header
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: medium
+  weight: 4
+  source: url
+  description: Without a content policy, injected scripts can steal customer data more easily.
+  fix_hint: Add a Content-Security-Policy header that only allows scripts from your own domain and trusted providers.
+  check: { type: header_missing, header: content-security-policy }
+
+- id: OWASP-HDR-003
+  title: Missing X-Content-Type-Options header
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: low
+  weight: 2
+  source: url
+  description: Browsers may guess file types, which can turn uploads into attacks.
+  fix_hint: Add the response header X-Content-Type-Options nosniff.
+  check: { type: header_missing, header: x-content-type-options }
+
+- id: OWASP-HDR-004
+  title: Server reveals software name or version
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: low
+  weight: 2
+  source: url
+  description: Headers like X-Powered-By or Server show exact software versions, helping attackers pick known exploits.
+  fix_hint: Remove or genericise the Server and X-Powered-By headers in your web server or framework settings.
+  check: { type: header_leak, headers: [x-powered-by, server] }
+
+- id: OWASP-COOKIE-001
+  title: Cookies missing Secure or HttpOnly flag
+  ref: "OWASP A07:2025 Authentication Failures"
+  severity: medium
+  weight: 5
+  source: url
+  description: Session cookies can be stolen by scripts or sent over unencrypted connections.
+  fix_hint: Set the Secure and HttpOnly (and SameSite=Lax) attributes on session cookies.
+  check: { type: cookie_flags, require: [secure, httponly] }
+
+- id: OWASP-EXP-001
+  title: Sensitive config or source files are publicly downloadable
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: critical
+  weight: 10
+  source: url
+  description: Files such as .env or .git are reachable by anyone and often contain passwords and API keys.
+  fix_hint: Block access to these paths in your web server and rotate every secret that was inside them.
+  check:
+    type: path_exposed
+    paths:
+      - { path: /.env, signature: "^[A-Z_]+=" }
+      - { path: /.git/config, signature: "\\[core\\]" }
+      - { path: /wp-config.php.bak, signature: "DB_PASSWORD" }
+      - { path: /config.php.bak, signature: "password" }
+
+- id: OWASP-SEC-001
+  title: Secret or API key committed in code
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: critical
+  weight: 10
+  source: repo
+  description: A password or key is stored in the repository, so anyone with access (or a leak) can use it.
+  fix_hint: Remove the secret from the code, rotate it, and load it from an environment variable instead.
+  check:
+    type: regex_in_repo
+    pattern: "(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|(api[_-]?key|secret|password)\\s*[:=]\\s*['\"][A-Za-z0-9_\\-/+=]{16,}['\"])"
+    exclude: ["\\.lock$", "package-lock\\.json$", "\\.md$"]
+
+- id: OWASP-ENV-001
+  title: Environment file committed to the repository
+  ref: "OWASP A02:2025 Security Misconfiguration"
+  severity: high
+  weight: 8
+  source: repo
+  description: A .env file is tracked in git, which usually holds live credentials.
+  fix_hint: Delete it from git history, add .env to .gitignore, and rotate the credentials.
+  check: { type: file_exists, pattern: "(^|/)\\.env(\\.[a-z]+)?$", except: "\\.(example|sample)$" }
+
+- id: OWASP-DEP-001
+  title: Outdated dependency with known vulnerabilities
+  ref: "OWASP A03:2025 Software Supply Chain Failures"
+  severity: medium
+  weight: 5
+  source: repo
+  description: An old library version has publicly known security bugs.
+  fix_hint: Upgrade the package to the listed safe version and run your tests.
+  check:
+    type: dep_below
+    deps:
+      - { name: lodash, below: "4.17.21" }
+      - { name: minimist, below: "1.2.6" }
+      - { name: axios, below: "1.6.0" }
+      - { name: jsonwebtoken, below: "9.0.0" }
+
+- id: OWASP-INJ-001
+  title: Risky code that can allow script injection
+  ref: "OWASP A05:2025 Injection"
+  severity: high
+  weight: 6
+  source: repo
+  description: The code writes untrusted text straight into a page or runs it as code, which enables cross-site scripting.
+  fix_hint: Render text safely (no innerHTML or dangerouslySetInnerHTML with user data) and never use eval.
+  check:
+    type: regex_in_repo
+    pattern: "(dangerouslySetInnerHTML|\\.innerHTML\\s*=|\\beval\\s*\\()"
+    exclude: ["\\.md$", "\\.test\\.", "node_modules"]

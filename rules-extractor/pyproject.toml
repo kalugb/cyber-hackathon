@@ -1,0 +1,22 @@
+[project]
+name = "rules-extractor"
+version = "0.1.0"
+description = "Convert policy PDFs into reviewable compliance rule YAML (LLM at build time only)"
+requires-python = ">=3.10"
+dependencies = ["pypdf", "pyyaml"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+rules-extractor = "rules_extractor.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["rules_extractor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

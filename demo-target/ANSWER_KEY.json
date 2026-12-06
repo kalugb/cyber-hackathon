@@ -1,0 +1,20 @@
+{
+  "note": "Test oracle: every planted weakness and the tool that must catch it. Slice A tools only; later tools in 'later'.",
+  "weaknesses": [
+    { "id": "SECRET-ENV-LIVE", "what": "Public /.env on the live shop", "tool": "nuclei", "where": "http://shop/.env" },
+    { "id": "SECRET-ENV-REPO", "what": "Secrets committed in shop/public/.env", "tool": "gitleaks", "where": "shop/public/.env" },
+    { "id": "SECRET-DBURL-REPO", "what": "Hard-coded database URL", "tool": "gitleaks", "where": "shop/lib/db.ts" },
+    { "id": "PLAINTEXT-PASSWORD", "what": "Password saved without hashing", "tool": "semgrep", "where": "shop/app/api/register/route.ts" },
+    { "id": "PLAINTEXT-IC", "what": "IC number saved unencrypted", "tool": "semgrep", "where": "shop/app/api/register/route.ts" },
+    { "id": "IDOR-ORDERS", "what": "Order endpoint has no ownership check", "tool": "semgrep", "where": "shop/app/api/orders/[id]/route.ts" },
+    { "id": "DB-PUBLIC-PORT", "what": "Postgres published on 0.0.0.0:5432", "tool": "trivy", "where": "docker-compose.yml" },
+    { "id": "DB-PUBLIC-LIVE", "what": "Postgres reachable on 5432 from outside", "tool": "nuclei", "where": "172.28.0.20:5432 / host" }
+  ],
+  "later": [
+    { "id": "DEP-LODASH", "what": "lodash 4.17.15 has known CVEs", "tool": "osv-scanner" },
+    { "id": "TRACKER-PRECONSENT", "what": "GTM loads before consent", "tool": "playwright" },
+    { "id": "XSS-SEARCH", "what": "Reflected XSS in ?q=", "tool": "zap" },
+    { "id": "DB-PLAINTEXT-COUNT", "what": "50/50 passwords and 50/50 IC plain in DB", "tool": "db-count" }
+  ],
+  "seed": { "users": 50, "customers": 50, "orders": 50 }
+}
