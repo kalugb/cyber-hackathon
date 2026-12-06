@@ -31,4 +31,4 @@ The score is the weighted share of passed rules (severity factor: low 0.5, mediu
 
 - HTML is parsed with regexes, so JavaScript-rendered content is not seen.
 - Rate limit (1 scan per domain per 10 min) is in memory.
-- The GitHub token is kept in the browser's localStorage and sent per request. It is never stored on the server.
+- The GitHub token is kept in the browser's localStorage and sent per request. For repo scans it is also put in the queue job so the worker can read private repos. The job row is deleted 60 seconds after the scan finishes (1 hour if never picked up). It is never written to the scans or findings tables.

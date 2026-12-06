@@ -3,26 +3,26 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { buildHtml, FACTOR, groupFindings, type Finding } from "@/lib/report";
 
 type Lang = "en" | "bm";
-type Text = { summary: string; consequence: string; steps: string[] };
-type Fix = { id: string; diff: string; pr_url: string | null };
-type Finding = {
-  id: string; rule_id: string; source: "url" | "repo"; status: "pass" | "fail"; severity: "low" | "medium" | "high" | "critical";
-  weight: number; evidence: string[]; title?: string; ref?: string; fixes: Fix[];
-  explanation: { who: "you" | "developer" | "host"; en: Text; bm: Text } | null;
-};
 type Data = {
-  scan: { status: "running" | "done" | "failed"; score: number | null; url: string | null; repo: string | null; error: string | null; explain_error: string | null };
+  scan: { status: "queued" | "running" | "done" | "failed"; score: number | null; url: string | null; repo: string | null; error: string | null; explain_error: string | null };
   findings: Finding[];
 };
 
-const FACTOR = { low: 0.5, medium: 1, high: 1.5, critical: 2 };
 const T = {
-  en: { top: "Top risks to fix first", who: { you: "You can do this", developer: "Ask your developer", host: "Ask your web host" }, why: "Why it matters", steps: "What to do", evidence: "What we found", pass: "checks passed", fix: "Generate code fix", pr: "Open pull request", running: "Scanning your site... this takes under a minute.", none: "No problems found. Nice work." },
-  bm: { top: "Risiko utama untuk dibaiki dahulu", who: { you: "Anda boleh buat sendiri", developer: "Minta pembangun anda", host: "Minta penyedia hosting anda" }, why: "Mengapa ia penting", steps: "Apa yang perlu dibuat", evidence: "Apa yang kami jumpa", pass: "semakan lulus", fix: "Jana pembaikan kod", pr: "Buka pull request", running: "Sedang mengimbas laman anda... kurang seminit.", none: "Tiada masalah ditemui. Syabas." },
+  en: { groups: "Results by area", overall: "Overall result", download: "Download HTML report", top: "Top risks to fix first", who: { you: "You can do this", developer: "Ask your developer", host: "Ask your web host" }, why: "Why it matters", steps: "What to do", evidence: "What we found", pass: "checks passed", fix: "Generate code fix", pr: "Open pull request", running: "Scanning your site... this takes under a minute.", none: "No problems found. Nice work." },
+  bm: { groups: "Keputusan mengikut bahagian", overall: "Keputusan keseluruhan", download: "Muat turun laporan HTML", top: "Risiko utama untuk dibaiki dahulu", who: { you: "Anda boleh buat sendiri", developer: "Minta pembangun anda", host: "Minta penyedia hosting anda" }, why: "Mengapa ia penting", steps: "Apa yang perlu dibuat", evidence: "Apa yang kami jumpa", pass: "semakan lulus", fix: "Jana pembaikan kod", pr: "Buka pull request", running: "Sedang mengimbas laman anda... kurang seminit.", none: "Tiada masalah ditemui. Syabas." },
 };
 const color = (s: number) => (s >= 80 ? "text-green-600" : s >= 50 ? "text-amber-500" : "text-red-600");
+
+function download(target: string, score: number | null, findings: Finding[], lang: Lang) {
+  const url = URL.createObjectURL(new Blob([buildHtml(target, score, findings, lang)], { type: "text/html" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `scan-${target.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}-${new Date().toISOString().slice(0, 10)}.html` });
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function Report() {
   const { id } = useParams<{ id: string }>();
@@ -35,7 +35,7 @@ function Report() {
 
   const failed = data?.findings.filter((f) => f.status === "fail") ?? [];
   const explaining = data?.scan.status === "done" && !data.scan.explain_error && failed.some((f) => !f.explanation) && waitedMs < 90_000;
-  const polling = !data || data.scan.status === "running" || explaining;
+  const polling = !data || data.scan.status === "queued" || data.scan.status === "running" || explaining;
 
   useEffect(() => {
     if (!polling || error) return;
@@ -63,10 +63,24 @@ function Report() {
       <h1 className="truncate text-xl font-semibold">{scan.url ?? scan.repo}</h1>
 
       {scan.status === "failed" && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">Scan failed: {scan.error}</p>}
-      {scan.status === "running" && <p className="rounded-lg bg-blue-50 p-4 text-blue-800">{t.running}</p>}
+      {(scan.status === "running" || scan.status === "queued") && <p className="rounded-lg bg-blue-50 p-4 text-blue-800">{t.running}</p>}
 
       {scan.status === "done" && (
         <>
+          <button onClick={() => download(scan.url ?? scan.repo ?? "scan", scan.score, data.findings, lang)} className="rounded-lg border px-3 py-1 text-sm">{t.download}</button>
+
+          <h2 className="text-lg font-semibold">{t.groups}</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {groupFindings(data.findings).map((g) => (
+              <div key={g.key} className="rounded-xl border bg-white p-4">
+                <p className="text-sm text-slate-500">{g.label}</p>
+                <p className={`text-3xl font-bold ${color(g.score)}`}>{g.score}<span className="text-base text-slate-400">/100</span></p>
+                <p className="text-xs text-slate-600">{g.pass} {t.pass} · {g.fail} issues</p>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="text-lg font-semibold">{t.overall}</h2>
           <div className="flex items-center gap-6 rounded-xl border bg-white p-5">
             <div className={`text-6xl font-bold ${color(scan.score ?? 0)}`}>{scan.score}<span className="text-2xl text-slate-400">/100</span></div>
             <p className="text-slate-600">{data.findings.filter((f) => f.status === "pass").length} {t.pass} · {failed.length} issues</p>

@@ -61,11 +61,16 @@ export async function scanDir(dir: string, rules: Rule[], mode: "git" | "dir", s
 }
 
 /** Shallow-clones a public GitHub repo, scans it, and always deletes the clone. */
-export async function scanRepoTools(repo: string, rules: Rule[], sh: Run = run): Promise<Finding[]> {
+export async function scanRepoTools(repo: string, rules: Rule[], sh: Run = run, token?: string): Promise<Finding[]> {
   if (!validRepo(repo)) throw new Error("Invalid repo name, expected owner/name");
   const tmp = await mkdtemp(join(tmpdir(), "caas-clone-"));
   try {
-    await sh("git", ["clone", "--depth", "50", "--quiet", `https://github.com/${repo}.git`, tmp]);
+    // Header instead of a token in the URL, so it is not written to .git/config of the clone.
+    const auth = token ? ["-c", `http.extraheader=Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}`] : [];
+    // execFile errors echo the command line, which would leak the token into scans.error.
+    await sh("git", [...auth, "clone", "--depth", "50", "--quiet", `https://github.com/${repo}.git`, tmp]).catch(() => {
+      throw new Error("Could not clone the repo. Check the name and that your GitHub token can read it.");
+    });
     return await scanDir(tmp, rules, "git", sh);
   } finally {
     await rm(tmp, { recursive: true, force: true });

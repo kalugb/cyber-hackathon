@@ -65,7 +65,7 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
     if (error) throw error;
     if (domain) lastScan.set(domain, Date.now());
     try {
-      await enqueue({ scanId: data.id, url, repo });
+      await enqueue({ scanId: data.id, url, repo, ghToken: repo ? ghToken(req) : undefined });
     } catch (e) {
       await db.from("scans").update({ status: "failed", error: "Could not queue the scan" }).eq("id", data.id);
       throw e;

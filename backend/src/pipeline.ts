@@ -16,7 +16,7 @@ export async function runScan(db: SupabaseClient, scanId: string, input: { url?:
     const [web, repo, toolFindings] = await Promise.all([
       input.url ? collectWeb(input.url, rules, { probe: true }) : undefined,
       input.repo ? collectRepo(input.repo, input.ghToken) : undefined,
-      input.repo ? scanRepoTools(input.repo, rules) : [],
+      input.repo ? scanRepoTools(input.repo, rules, undefined, input.ghToken) : [],
     ]);
     if (web) ev.web = web;
     if (repo) ev.repo = repo;
