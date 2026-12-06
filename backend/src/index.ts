@@ -1,12 +1,13 @@
-import express from "express";
-import cors from "cors";
+import { createClient } from "@supabase/supabase-js";
+import { buildApp } from "./app.js";
 
-const app = express();
-app.use(cors({ origin: "http://localhost:3000" }));
-app.use(express.json());
+const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY must be set in .env");
 
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
+const db = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+const app = buildApp({
+  db,
+  authenticate: async (token) => (await db.auth.getUser(token)).data.user?.id ?? null,
 });
 
 const port = Number(process.env.PORT) || 4000;

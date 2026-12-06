@@ -1,0 +1,75 @@
+# Personal Data Protection Act 2010 (Malaysia) rules.
+- id: PDPA-NOTICE-001
+  title: No privacy notice found
+  ref: "PDPA 2010 s.7 Notice and Choice Principle"
+  severity: high
+  weight: 8
+  source: url
+  description: Shops that collect personal data must tell customers what is collected and why, in Bahasa Malaysia and English.
+  fix_hint: Publish a bilingual privacy notice and link it from the footer and checkout.
+  check: { type: privacy_notice, patterns: ["privacy", "privasi", "pdpa", "personal data", "data peribadi"] }
+
+- id: PDPA-CONSENT-001
+  title: Trackers load before the visitor consents
+  ref: "PDPA 2010 s.6 General Principle"
+  severity: high
+  weight: 7
+  source: url
+  description: Advertising or analytics trackers run on first page load, before any consent, sharing visitor data with third parties.
+  fix_hint: Load trackers only after the visitor accepts a cookie/consent banner.
+  check:
+    type: tracker_before_consent
+    hosts: [google-analytics.com, googletagmanager.com, connect.facebook.net, facebook.net, analytics.tiktok.com, hotjar.com, clarity.ms, doubleclick.net]
+
+- id: PDPA-FORM-001
+  title: Personal-data form is not protected
+  ref: "PDPA 2010 s.9 Security Principle"
+  severity: high
+  weight: 8
+  source: url
+  description: A form collecting names, emails, phone numbers or IC numbers sends data without encryption.
+  fix_hint: Serve the page over HTTPS and make sure the form submits to an https:// address.
+  check: { type: form_insecure, fields: [email, phone, tel, name, ic, nric, password, address] }
+
+- id: PDPA-EXP-001
+  title: Customer data or logs are publicly downloadable
+  ref: "PDPA 2010 s.9 Security Principle"
+  severity: critical
+  weight: 10
+  source: url
+  description: A customer export or log file can be downloaded by anyone. This can count as a reportable personal data breach.
+  fix_hint: Remove the file from the public folder, block the path, and check whether customers must be notified within 72 hours.
+  check:
+    type: path_exposed
+    paths:
+      - { path: /debug.log }
+      - { path: /wp-content/debug.log }
+      - { path: /customers.csv }
+      - { path: /orders.csv }
+      - { path: /export.csv }
+
+- id: PDPA-REPO-001
+  title: Code logs personal data
+  ref: "PDPA 2010 s.9 Security Principle"
+  severity: medium
+  weight: 5
+  source: repo
+  description: Customer identifiers (IC numbers, passwords, card data) are written to logs, which are often widely readable.
+  fix_hint: Remove personal data from log statements or mask it before logging.
+  check:
+    type: regex_in_repo
+    pattern: "(console\\.(log|info|debug)|logger\\.\\w+|print)\\(.*\\b(nric|ic_?number|password|card_?number|cvv)\\b"
+    exclude: ["\\.md$", "\\.test\\."]
+
+- id: PDPA-REPO-002
+  title: Customer records fetched by ID without an ownership check
+  ref: "PDPA 2010 s.9 Security Principle; OWASP A01:2025 Broken Access Control"
+  severity: high
+  weight: 8
+  source: repo
+  description: An API looks up a customer or order by the ID in the request without checking the signed-in user owns it, so anyone can read other people's data.
+  fix_hint: Check that the record belongs to the logged-in user before returning it.
+  check:
+    type: regex_in_repo
+    pattern: "(findById|findOne|findUnique|getById)\\(\\s*(req\\.(params|query)\\.\\w+|params\\.\\w+)"
+    exclude: ["\\.md$", "\\.test\\."]

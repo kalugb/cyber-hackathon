@@ -1,0 +1,10 @@
+# Organisation rules (house policy).
+- id: ORG-CONTACT-001
+  title: No visible data-protection contact
+  ref: "Org policy: customers must be able to reach a DPO or privacy contact"
+  severity: medium
+  weight: 4
+  source: url
+  description: Customers have no clear email or contact for privacy questions or data access requests.
+  fix_hint: Show a privacy contact email (for example privacy@yourshop.my) in the footer and privacy notice.
+  check: { type: text_present, patterns: ["dpo", "data protection officer", "privacy@", "pegawai perlindungan data"] }
