@@ -21,15 +21,7 @@ const redirectTo = () => `${location.origin}/auth/callback`;
 
 export const signInWithGoogle = () => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
 
-// GitHub is also a login; its token (repo scope) is what lists/scans private repos.
-export const signInWithGithub = () => supabase.auth.signInWithOAuth({ provider: "github", options: { redirectTo: redirectTo(), scopes: "repo" } });
-
-export const signInWithEmail = (email: string, password: string) => supabase.auth.signInWithPassword({ email, password });
-
-export const signUpWithEmail = (email: string, password: string) =>
-  supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo() } });
-
-// Link GitHub to a Google/email account to list/scan private repos.
+// GitHub is no longer a login; link it to the Google account only to list/scan private repos.
 export const linkGithub = () => supabase.auth.linkIdentity({ provider: "github", options: { redirectTo: redirectTo(), scopes: "repo" } });
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
