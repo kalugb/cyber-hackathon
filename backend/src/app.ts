@@ -140,6 +140,8 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
   }));
 
   app.post("/api/policies", express.raw({ type: "application/pdf", limit: "20mb" }), wrap(async (req, res) => {
+    // The extractor is a Python CLI in the repo; it is only available in the Docker/local setup.
+    if (process.env.VERCEL) return void res.status(501).json({ error: "PDF policy extraction is not available on this deployment. Run the backend locally or in Docker." });
     const name = String(req.query.name ?? "").trim().slice(0, 100);
     if (!name) return void res.status(400).json({ error: "Give the policy a name" });
     if (!isPdf(req.body)) return void res.status(400).json({ error: "Upload a PDF file" });

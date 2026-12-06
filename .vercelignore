@@ -1,0 +1,11 @@
+# Never ship the intentionally vulnerable demo target or local-only artifacts.
+demo-target/
+rules-extractor/
+docs_md/
+.kiro/
+.playwright-mcp/
+**/node_modules/
+**/.next/
+**/dist/
+*.pdf
+.env

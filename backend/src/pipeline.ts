@@ -19,10 +19,18 @@ export async function runScan(db: SupabaseClient, scanId: string, input: { url?:
     const urlRules = [...rules, ...policyRules];
     const ev: Evidence = {};
     // Consent was recorded at scan creation, so light probes are allowed.
+    // Vercel Functions do not ship git/semgrep/trivy/gitleaks. The URL and GitHub API checks still run there;
+    // the repo-tool checks run only on the Docker worker (or locally).
+    const toolScan = input.repo && !process.env.VERCEL
+      ? scanRepoTools(input.repo, rules, undefined, input.ghToken).catch((e) => {
+          console.warn("Repo tool scan skipped:", (e as Error).message);
+          return [];
+        })
+      : Promise.resolve([]);
     const [web, repo, toolFindings] = await Promise.all([
       input.url ? collectWeb(input.url, urlRules, { probe: true }) : undefined,
       input.repo ? collectRepo(input.repo, input.ghToken) : undefined,
-      input.repo ? scanRepoTools(input.repo, rules, undefined, input.ghToken) : [],
+      toolScan,
     ]);
     if (web) ev.web = web;
     if (repo) ev.repo = repo;
