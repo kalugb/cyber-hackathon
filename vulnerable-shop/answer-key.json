@@ -1,0 +1,178 @@
+{
+  "target": "KedaiMaju demo shop (vulnerable-shop/)",
+  "note": "Planted weaknesses for the CaaS demo. This is the test oracle: a full scan should report every entry. PDPA mapping says 'at risk of breaching', never 'violates'.",
+  "standards": { "owasp": "OWASP Top 10:2025", "pdpa": "Personal Data Protection Act 2010 (Malaysia)" },
+  "findings": [
+    {
+      "id": "VULN-01",
+      "title": "Postgres published to the internet on 0.0.0.0:5432",
+      "where": ["docker-compose.yml", "tcp/5432"],
+      "owasp": "A02 Security Misconfiguration",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["nmap", "nuclei", "trivy"],
+      "fix": "Publish as 127.0.0.1:5432:5432 or drop the port mapping; firewall 5432 (ufw deny 5432)",
+      "fix_type": "server_guide"
+    },
+    {
+      "id": "VULN-02",
+      "title": "Database credentials hard-coded in the repo",
+      "where": ["lib/db.ts", "scripts/seed.mjs", "docker-compose.yml"],
+      "owasp": "A07 Authentication Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["gitleaks", "semgrep"],
+      "fix": "Read DATABASE_URL from a server-only environment variable; rotate the password",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-03",
+      "title": "Publicly served .env file with secrets",
+      "where": ["public/env.txt", "next.config.ts (rewrite)", "GET /.env"],
+      "owasp": "A02 Security Misconfiguration",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["nuclei", "gitleaks"],
+      "fix": "Delete public/env.txt and the /.env rewrite, then rotate every value in it",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-04",
+      "title": "Customer passwords stored in plain text",
+      "where": ["users.password", "app/api/auth/register/route.ts", "app/api/auth/login/route.ts"],
+      "owasp": "A04 Cryptographic Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["semgrep (custom rule)", "read-only count check"],
+      "fix": "Hash with argon2id on register; verify the hash on login; migrate existing rows",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-05",
+      "title": "IC numbers, phone numbers and addresses stored unencrypted",
+      "where": ["customers.ic_number", "customers.phone", "customers.address", "app/api/auth/register/route.ts", "app/api/orders/route.ts"],
+      "owasp": "A04 Cryptographic Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["semgrep (custom rule)", "read-only count check"],
+      "fix": "Encrypt IC numbers at the application layer (AES-256-GCM, key outside the DB) or stop collecting them",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-06",
+      "title": "IDOR: any order (with IC and address) readable by id without an ownership check",
+      "where": ["app/api/orders/[id]/route.ts", "app/orders/[id]/page.tsx", "GET /api/orders/1"],
+      "owasp": "A01 Broken Access Control",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["semgrep (custom rule)", "agent access-control test"],
+      "fix": "Require a session and check order.user_id === session user id; return 404 otherwise",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-07",
+      "title": "Payment gateway secret shipped in the browser JavaScript bundle",
+      "where": ["app/checkout/CheckoutForm.tsx", "/_next/static/chunks/*.js"],
+      "owasp": "A04 Cryptographic Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["gitleaks", "semgrep", "nuclei (JS secrets)"],
+      "fix": "Move signing into a server route that reads the secret from a server-only environment variable",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-08",
+      "title": "Reflected XSS in product search",
+      "where": ["app/search/page.tsx", "GET /search?q="],
+      "owasp": "A05 Injection",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["semgrep", "owasp zap"],
+      "fix": "Render the search term as text, not dangerouslySetInnerHTML",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-09",
+      "title": "Google Analytics and Meta Pixel load before cookie consent; banner has no reject option",
+      "where": ["app/layout.tsx", "components/CookieBanner.tsx"],
+      "owasp": null,
+      "pdpa": "s.6 General Principle (consent)",
+      "detect_with": ["playwright (own script)", "duckduckgo tracker radar"],
+      "fix": "Load trackers only after an explicit opt-in; add a Reject button",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-10",
+      "title": "Outdated lodash 4.17.15 with known CVEs, used on untrusted input (_.merge)",
+      "where": ["package.json", "package-lock.json", "app/api/orders/route.ts"],
+      "owasp": "A03 Software Supply Chain Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["osv-scanner", "trivy"],
+      "fix": "Upgrade lodash to 4.17.21 or later and stop deep-merging request bodies",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-11",
+      "title": "Session is an unsigned user id cookie without HttpOnly, Secure or SameSite",
+      "where": ["lib/session.ts", "app/api/auth/login/route.ts", "app/api/auth/register/route.ts"],
+      "owasp": "A07 Authentication Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["owasp zap", "semgrep"],
+      "fix": "Use a signed, random session token with HttpOnly, Secure and SameSite=Lax",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-12",
+      "title": "Missing security headers (CSP, X-Frame-Options, HSTS, X-Content-Type-Options); X-Powered-By exposed",
+      "where": ["next.config.ts"],
+      "owasp": "A02 Security Misconfiguration",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["owasp zap"],
+      "fix": "Add headers() in next.config.ts and set poweredByHeader: false",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-13",
+      "title": "Privacy notice in English only and missing required content",
+      "where": ["app/privacy/page.tsx", "GET /privacy"],
+      "owasp": null,
+      "pdpa": "s.7 Notice and Choice Principle",
+      "detect_with": ["playwright (own script)"],
+      "fix": "Publish a BM + EN notice stating purposes, rights of access and correction, whether data is optional, and a contact",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-14",
+      "title": "Sign-up and checkout demand an IC number (excessive collection)",
+      "where": ["app/register/page.tsx", "app/checkout/CheckoutForm.tsx"],
+      "owasp": null,
+      "pdpa": "s.6 General Principle (data not excessive)",
+      "detect_with": ["playwright (own script)"],
+      "fix": "Remove the IC field",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-15",
+      "title": "Shop served over plain HTTP on the demo VPS",
+      "where": ["docker-compose.yml (shop service, 80:3000)"],
+      "owasp": "A04 Cryptographic Failures",
+      "pdpa": "s.9 Security Principle",
+      "detect_with": ["testssl.sh", "owasp zap"],
+      "fix": "Put Caddy or nginx with a Let's Encrypt certificate in front and redirect HTTP to HTTPS",
+      "fix_type": "server_guide",
+      "only_when": "deployed with docker compose --profile full"
+    },
+    {
+      "id": "VULN-16",
+      "title": "Container runs as root on a full base image",
+      "where": ["Dockerfile"],
+      "owasp": "A02 Security Misconfiguration",
+      "pdpa": null,
+      "detect_with": ["trivy"],
+      "fix": "Use node:22-slim and add USER node",
+      "fix_type": "pull_request"
+    },
+    {
+      "id": "VULN-17",
+      "title": "Internal error messages returned to the client",
+      "where": ["app/api/orders/route.ts"],
+      "owasp": "A10 Mishandling of Exceptional Conditions",
+      "pdpa": null,
+      "detect_with": ["semgrep", "owasp zap"],
+      "fix": "Log the error server-side and return a generic message",
+      "fix_type": "pull_request"
+    }
+  ]
+}

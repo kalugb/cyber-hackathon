@@ -1,0 +1,38 @@
+# KedaiMaju demo shop. DELIBERATELY INSECURE - scan target for the CaaS demo.
+# Run only on your own machine or on the throwaway demo VPS. Fake data only.
+#
+#   Local dev (database only):  docker compose up -d db
+#   Demo VPS (database + shop): docker compose --profile full up -d --build
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kedai_admin
+      POSTGRES_PASSWORD: Kd8xQ2mZp7Lw4vNr9TfY
+      POSTGRES_DB: kedai
+    # VULN-01: Postgres published on every interface, so it is reachable from
+    # the public internet on the VPS. The fix is "127.0.0.1:5432:5432" or no
+    # published port at all. KEDAI_DB_PORT only exists so it can run next to a
+    # local Postgres that already uses 5432; leave it unset on the VPS.
+    ports:
+      - "0.0.0.0:${KEDAI_DB_PORT:-5432}:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+
+  shop:
+    profiles: ["full"]
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://kedai_admin:Kd8xQ2mZp7Lw4vNr9TfY@db:5432/kedai
+    # VULN-15: plain HTTP on port 80, no TLS in front of checkout.
+    ports:
+      - "80:3000"
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
