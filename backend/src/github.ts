@@ -18,7 +18,7 @@ async function gh(path: string, token: string | undefined, init: RequestInit = {
     },
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`GitHub ${res.status} on ${path.split("?")[0]}`);
+  if (!res.ok) throw Object.assign(new Error(`GitHub ${res.status} on ${path.split("?")[0]}`), { ghStatus: res.status });
   return raw ? res.text() : res.json();
 }
 

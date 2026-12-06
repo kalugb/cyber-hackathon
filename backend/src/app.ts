@@ -129,8 +129,10 @@ export function buildApp({ db, authenticate, enqueue }: Deps) {
     res.json({ pr_url });
   }));
 
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error & { ghStatus?: number }, _req: Request, res: Response, _next: NextFunction) => {
     console.error(err);
+    if (err.ghStatus === 401 || err.ghStatus === 403) return void res.status(401).json({ error: "GitHub rejected the token. Sign out, then sign in with GitHub again." });
+    if (err.ghStatus === 404) return void res.status(404).json({ error: "Repo or file not found, or your GitHub token cannot read it." });
     res.status(500).json({ error: "Something went wrong" });
   });
   return app;
