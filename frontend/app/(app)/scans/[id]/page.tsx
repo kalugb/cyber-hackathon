@@ -50,9 +50,9 @@ function Report() {
   const top = [...failed].sort((a, b) => b.weight * FACTOR[b.severity] - a.weight * FACTOR[a.severity] || a.rule_id.localeCompare(b.rule_id)).slice(0, 5);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6">
+    <main className="max-w-3xl space-y-6 p-6">
       <header className="flex items-center justify-between">
-        <Link href="/dashboard" className="text-sm text-slate-500 underline">Back</Link>
+        <Link href="/history" className="text-sm text-slate-500 underline">Back</Link>
         <div role="group" aria-label="Language" className="flex overflow-hidden rounded-lg border text-sm">
           {(["en", "bm"] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`px-3 py-1 ${lang === l ? "bg-slate-900 text-white" : "bg-white"}`}>{l === "en" ? "English" : "Bahasa Malaysia"}</button>
